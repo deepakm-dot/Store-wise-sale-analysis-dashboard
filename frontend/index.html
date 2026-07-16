@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Sales Performance Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="bar-chart-2" class="logo-icon"></i>
+                <h2>RetailAnalytics</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-btn active" data-section="sec-exec-summary">
+                    <i data-lucide="layout-dashboard"></i> Executive Summary
+                </button>
+                <button class="nav-btn" data-section="sec-sales-trend">
+                    <i data-lucide="trending-up"></i> Sales Trend
+                </button>
+                <button class="nav-btn" data-section="sec-store">
+                    <i data-lucide="store"></i> Store Performance
+                </button>
+                <button class="nav-btn" data-section="sec-rbm">
+                    <i data-lucide="users"></i> RBM Performance
+                </button>
+                <button class="nav-btn" data-section="sec-bdm">
+                    <i data-lucide="user-check"></i> BDM Performance
+                </button>
+                <button class="nav-btn" data-section="sec-staff">
+                    <i data-lucide="badge-check"></i> Staff Performance
+                </button>
+                <button class="nav-btn" data-section="sec-cohort">
+                    <i data-lucide="users"></i> Cohort Analysis
+                </button>
+                <button class="nav-btn" data-section="sec-category">
+                    <i data-lucide="layers"></i> Category Analysis
+                </button>
+                <button class="nav-btn" data-section="sec-geography">
+                    <i data-lucide="map-pin"></i> Geographical
+                </button>
+                <button class="nav-btn" data-section="sec-customer">
+                    <i data-lucide="users-2"></i> Customer Analysis
+                </button>
+                <button class="nav-btn" data-section="sec-management">
+                    <i data-lucide="briefcase"></i> Management Summary
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <input type="file" id="csv-upload" accept=".xlsx, .xls, .csv" style="display: none;">
+                <button id="upload-btn" class="upload-btn">
+                    <i data-lucide="upload-cloud"></i> Upload Excel Data
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar with Filters -->
+            <header class="topbar">
+                <div class="filters-scroll">
+                    <div class="filter-group">
+                        <label>Start Date</label>
+                        <input type="date" id="filter-start-date" class="filter-input">
+                    </div>
+                    <div class="filter-group">
+                        <label>End Date</label>
+                        <input type="date" id="filter-end-date" class="filter-input">
+                    </div>
+                    <div class="filter-group">
+                        <label>RBM</label>
+                        <select id="filter-rbm" class="filter-input"><option value="">All</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label>BDM</label>
+                        <select id="filter-bdm" class="filter-input"><option value="">All</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Branch</label>
+                        <select id="filter-branch" class="filter-input"><option value="">All</option></select>
+                    </div>
+                    <!-- Additional filters can go here -->
+                    <button id="apply-filters" class="primary-btn">
+                        <i data-lucide="filter"></i> Apply
+                    </button>
+                </div>
+            </header>
+
+            <div class="dashboard-body" id="dashboard-body">
+                <!-- Sections will be injected here via JS or toggled -->
+                
+                <!-- Section 1: Executive Summary -->
+            <section id="sec-exec-summary" class="dashboard-section active-section">
+                <h1 class="section-title">Executive Summary</h1>
+                <div class="kpi-grid" id="kpi-grid-exec">
+                    <!-- KPI Cards injected here -->
+                </div>
+                <div class="chart-grid" style="display: block; margin-top: 32px;">
+                    <div class="chart-card" style="height: 380px;">
+                        <canvas id="execMonthlySalesChart"></canvas>
+                    </div>
+                </div>
+            </section>
+                
+                <!-- Section 2: Sales Trend Analysis -->
+                <section id="sec-sales-trend" class="dashboard-section">
+                    <h1 class="section-title">Sales Trend Analysis</h1>
+                    
+                    <div class="chart-grid" style="display: block; margin-top: 24px;">
+                        <div class="chart-card" style="height: 380px;">
+                            <canvas id="dailySalesChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-grid" style="display: block; margin-top: 24px;">
+                        <div class="chart-card" style="height: 380px;">
+                            <canvas id="qtyTrendChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-grid">
+                        <div class="chart-card">
+                            <canvas id="hourlySalesChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <canvas id="weekdaySalesChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 3: Store Performance -->
+                <section id="sec-store" class="dashboard-section">
+                    <h1 class="section-title">Store Performance</h1>
+                    <div class="chart-grid">
+                        <div class="chart-card"><canvas id="storeSalesChart"></canvas></div>
+                        <div class="chart-card"><canvas id="storeQtyChart"></canvas></div>
+                    </div>
+                    <div class="table-container mt-4">
+                        <table class="data-table" id="store-table">
+                            <thead>
+                                <tr>
+                                    <th>Store</th>
+                                    <th>Sales Value</th>
+                                    <th>Quantity</th>
+                                    <th>Invoices</th>
+                                    <th>Avg Bill Value</th>
+                                    <th>Finance %</th>
+                                    <th>Discount</th>
+                                    <th>BuyBack</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Similar sections for RBM, BDM, Staff, Category, Brand, Finance, etc. will go here... -->
+                <section id="sec-rbm" class="dashboard-section">
+                    <h1 class="section-title">RBM Performance</h1>
+                    <div class="chart-grid">
+                        <div class="chart-card"><canvas id="rbmSalesChart"></canvas></div>
+                    </div>
+                    <div class="table-container mt-4">
+                        <table class="data-table" id="rbm-table">
+                            <thead>
+                                <tr><th>RBM</th><th>Sales</th><th>Quantity</th><th>Invoices</th><th>Avg Bill Value</th><th>Finance %</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <section id="sec-bdm" class="dashboard-section">
+                    <h1 class="section-title">BDM Performance</h1>
+                    <div class="table-container mt-4">
+                        <table class="data-table" id="bdm-table">
+                            <thead>
+                                <tr><th>BDM</th><th>Sales Generated</th><th>Quantity Sold</th><th>Invoices</th><th>Avg Bill Value</th><th>Finance %</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <section id="sec-staff" class="dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h1 class="section-title" style="margin-bottom: 0;">Staff Performance</h1>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">SORT BY:</label>
+                            <select id="staff-sort" class="filter-input" style="padding: 6px 12px; min-width: 160px;">
+                                <option value="sales-desc">Highest Sales</option>
+                                <option value="sales-asc">Lowest Sales</option>
+                                <option value="qty-desc">Highest Quantity</option>
+                                <option value="qty-asc">Lowest Quantity</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="staff-table">
+                            <thead>
+                                <tr><th>Staff</th><th>Sales Generated</th><th>Quantity Sold</th><th>Invoices</th><th>Avg Bill Value</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <section id="sec-category" class="dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h1 class="section-title" style="margin-bottom: 0;">Category Analysis</h1>
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">CATEGORY:</label>
+                                <input list="category-options" id="category-filter" class="filter-input" style="padding: 6px 12px; min-width: 220px;" placeholder="Search or select category...">
+                                <datalist id="category-options">
+                                    <option value="">All Item Categories</option>
+                                </datalist>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">SORT BY:</label>
+                                <select id="category-sort" class="filter-input" style="padding: 6px 12px; min-width: 160px;">
+                                    <option value="sales-desc">Highest Sales</option>
+                                    <option value="sales-asc">Lowest Sales</option>
+                                    <option value="qty-desc">Highest Quantity</option>
+                                    <option value="qty-asc">Lowest Quantity</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="category-table">
+                            <thead>
+                                <tr><th id="category-table-header">Category</th><th>Sales Generated</th><th>Quantity Sold</th><th>Invoices</th><th>Avg Bill Value</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="sec-geography" class="dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h1 class="section-title" style="margin-bottom: 0;">Geographical Performance</h1>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">SORT BY:</label>
+                            <select id="geography-sort" class="filter-input" style="padding: 6px 12px; min-width: 160px;">
+                                <option value="sales-desc">Highest Sales</option>
+                                <option value="sales-asc">Lowest Sales</option>
+                                <option value="qty-desc">Highest Quantity</option>
+                                <option value="qty-asc">Lowest Quantity</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="geography-table">
+                            <thead>
+                                <tr><th>Pincode</th><th>Sales Generated</th><th>Quantity Sold</th><th>Invoices</th><th>Avg Bill Value</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="sec-cohort" class="dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h1 class="section-title" style="margin-bottom: 0;">Cohort Analysis</h1>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="cohort-table">
+                            <thead>
+                                <!-- Headers injected via JS -->
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="sec-customer" class="dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h1 class="section-title" style="margin-bottom: 0;">Customer Visit Frequency</h1>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="customer-table">
+                            <thead>
+                                <tr><th>Customer Type</th><th>Number of Customers</th><th style="text-align: right;">Action</th></tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="sec-management" class="dashboard-section">
+                    <h1 class="section-title">Management Summary</h1>
+                    <div class="kpi-grid" id="kpi-grid-mgmt"></div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
