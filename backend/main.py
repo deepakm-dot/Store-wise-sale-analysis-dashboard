@@ -130,5 +130,6 @@ def serve_static(filepath):
     return static_file(filepath, root=FRONTEND_DIR)
 
 if __name__ == '__main__':
-    print("Starting Retail Sales Dashboard Backend on http://localhost:8000 ...")
-    run(app, host='0.0.0.0', port=8000, server='wsgiref')
+    port = int(os.environ.get('PORT', 8000))
+    print(f"Starting Retail Sales Dashboard Backend on http://0.0.0.0:{port} ...")
+    run(app, host='0.0.0.0', port=port, server='wsgiref')
