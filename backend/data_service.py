@@ -35,7 +35,15 @@ class DataService:
             else:
                 try:
                     with open(self.file_path, mode='r', encoding='utf-8-sig', errors='replace') as f:
-                        reader = csv.DictReader(f)
+                        # Auto-detect the delimiter (comma, semicolon, tab)
+                        sample = f.read(4096)
+                        f.seek(0)
+                        try:
+                            dialect = csv.Sniffer().sniff(sample)
+                        except:
+                            dialect = csv.excel # fallback to comma
+                            
+                        reader = csv.DictReader(f, dialect=dialect)
                         self.headers = reader.fieldnames
                         for row in reader:
                             self._parse_row(row)
