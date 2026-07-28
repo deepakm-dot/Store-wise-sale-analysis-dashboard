@@ -1,7 +1,12 @@
 import bottle
 from bottle import request, response, static_file, route, run
-from data_service import data_service
 import os
+import sys
+
+# Ensure the backend directory is in the python path so imports work correctly when run via Gunicorn
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+from data_service import data_service
 
 app = bottle.Bottle()
 
