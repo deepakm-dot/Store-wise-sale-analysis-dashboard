@@ -33,11 +33,15 @@ class DataService:
                     self._parse_row(row_dict)
                 wb.close()
             else:
-                with open(self.file_path, mode='r', encoding='utf-8') as f:
-                    reader = csv.DictReader(f)
-                    self.headers = reader.fieldnames
-                    for row in reader:
-                        self._parse_row(row)
+                try:
+                    with open(self.file_path, mode='r', encoding='utf-8-sig', errors='replace') as f:
+                        reader = csv.DictReader(f)
+                        self.headers = reader.fieldnames
+                        for row in reader:
+                            self._parse_row(row)
+                except Exception as e:
+                    print(f"Error reading CSV: {e}")
+                    return False
             return True
         return False
 
