@@ -121,20 +121,20 @@ class DataService:
             if row['Date'] < min_date: min_date = row['Date']
             if row['Date'] > max_date: max_date = row['Date']
             
-        return {
+        result = {
             k: sorted(list(v - {None, ''})) for k, v in filters.items()
-        } | {
-            'min_date': min_date.strftime('%Y-%m-%d'),
-            'max_date': max_date.strftime('%Y-%m-%d')
         }
+        result['min_date'] = min_date.strftime('%Y-%m-%d')
+        result['max_date'] = max_date.strftime('%Y-%m-%d')
+        return result
 
     def apply_filters(self, filters):
         filtered_data = []
         
         # Parse filter inputs
-        f_start = datetime.strptime(filters['start_date'], "%Y-%m-%d") if filters.get('start_date') else None
+        f_start = datetime.strptime(filters.get('start_date'), "%Y-%m-%d") if filters.get('start_date') else None
         if filters.get('end_date'):
-            f_end = datetime.strptime(filters['end_date'], "%Y-%m-%d")
+            f_end = datetime.strptime(filters.get('end_date'), "%Y-%m-%d")
             # Set time to end of day to include all transactions on that day
             f_end = f_end.replace(hour=23, minute=59, second=59)
         else:
