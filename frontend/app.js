@@ -38,7 +38,7 @@ const formatNumber = (val) => new Intl.NumberFormat('en-IN').format(val || 0);
 const formatPercent = (val) => (val || 0).toFixed(2) + '%';
 
 async function fetchAPI(endpoint, params = {}) {
-    const url = new URL(`${API_BASE}${endpoint}`);
+    const url = new URL(`${API_BASE}${endpoint}`, window.location.origin);
     Object.keys(params).forEach(key => {
         if(params[key]) url.searchParams.append(key, params[key]);
     });
