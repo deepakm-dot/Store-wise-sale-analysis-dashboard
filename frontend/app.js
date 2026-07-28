@@ -1,4 +1,7 @@
-const API_BASE = 'http://127.0.0.1:8000/api';
+const API_BASE = window.location.hostname.includes('netlify.app') 
+    ? 'YOUR_RENDER_URL_HERE/api' // We will update this later if they use Netlify
+    : '/api'; // Use relative path when hosted on Render
+
 
 // Initialize Lucide Icons
 lucide.createIcons();
