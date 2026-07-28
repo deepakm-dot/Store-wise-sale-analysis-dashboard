@@ -20,13 +20,18 @@ class DataService:
                 import openpyxl
                 wb = openpyxl.load_workbook(self.file_path, data_only=True, read_only=True)
                 ws = wb.active
-                rows = list(ws.iter_rows(values_only=True))
-                if not rows: return False
-                self.headers = list(rows[0])
-                for row in rows[1:]:
+                rows_iter = ws.iter_rows(values_only=True)
+                try:
+                    self.headers = list(next(rows_iter))
+                except StopIteration:
+                    wb.close()
+                    return False
+                    
+                for row in rows_iter:
                     if not any(row): continue
                     row_dict = dict(zip(self.headers, row))
                     self._parse_row(row_dict)
+                wb.close()
             else:
                 with open(self.file_path, mode='r', encoding='utf-8') as f:
                     reader = csv.DictReader(f)
@@ -103,7 +108,12 @@ class DataService:
         self.data.append(clean_row)
 
     def get_filters(self):
-        if not self.data: return {}
+        if not self.data: 
+            return {
+                'rbm': [], 'bdm': [], 'branch': [], 'state': [], 'category': [], 
+                'item_category': [], 'brand': [], 'staff': [], 'financier': [],
+                'min_date': '', 'max_date': ''
+            }
         filters = defaultdict(set)
         min_date = self.data[0]['Date']
         max_date = self.data[0]['Date']
