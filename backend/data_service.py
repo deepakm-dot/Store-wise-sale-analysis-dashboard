@@ -21,32 +21,46 @@ class DataService:
                 wb = openpyxl.load_workbook(self.file_path, data_only=True, read_only=True)
                 ws = wb.active
                 rows_iter = ws.iter_rows(values_only=True)
-                try:
-                    self.headers = list(next(rows_iter))
-                except StopIteration:
-                    wb.close()
-                    return False
-                    
+                rows_iter = ws.iter_rows(values_only=True)
+                header_row = None
                 for row in rows_iter:
-                    if not any(row): continue
-                    row_dict = dict(zip(self.headers, row))
-                    self._parse_row(row_dict)
+                    row_strs = [str(x).strip().lower() for x in row if x]
+                    if 'date' in row_strs or 'qty' in row_strs or 'sold price' in row_strs:
+                        self.headers = [str(x).strip() if x else '' for x in row]
+                        header_row = self.headers
+                        break
+                        
+                if header_row:
+                    for row in rows_iter:
+                        if not any(row): continue
+                        row_dict = dict(zip(header_row, row))
+                        self._parse_row(row_dict)
                 wb.close()
             else:
                 try:
                     with open(self.file_path, mode='r', encoding='utf-8-sig', errors='replace') as f:
-                        # Auto-detect the delimiter (comma, semicolon, tab)
+                        # Auto-detect the delimiter
                         sample = f.read(4096)
                         f.seek(0)
                         try:
                             dialect = csv.Sniffer().sniff(sample)
                         except:
-                            dialect = csv.excel # fallback to comma
+                            dialect = csv.excel # fallback
                             
-                        reader = csv.DictReader(f, dialect=dialect)
-                        self.headers = reader.fieldnames
+                        reader = csv.reader(f, dialect=dialect)
+                        header_row = None
                         for row in reader:
-                            self._parse_row(row)
+                            row_strs = [str(x).strip().lower() for x in row if x]
+                            if 'date' in row_strs or 'qty' in row_strs or 'sold price' in row_strs:
+                                self.headers = [str(x).strip() if x else '' for x in row]
+                                header_row = self.headers
+                                break
+                                
+                        if header_row:
+                            for row in reader:
+                                if not any(row): continue
+                                row_dict = dict(zip(header_row, row))
+                                self._parse_row(row_dict)
                 except Exception as e:
                     print(f"Error reading CSV: {e}")
                     return False
