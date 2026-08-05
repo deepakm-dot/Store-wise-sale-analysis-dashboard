@@ -7,12 +7,12 @@ const API_BASE = window.location.hostname.includes('netlify.app')
 lucide.createIcons();
 
 // Global Chart configurations
-Chart.defaults.color = '#64748b';
+Chart.defaults.color = '#94a3b8';
 Chart.defaults.font.family = 'Inter';
-Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(255, 255, 255, 0.95)';
-Chart.defaults.plugins.tooltip.titleColor = '#0f172a';
-Chart.defaults.plugins.tooltip.bodyColor = '#334155';
-Chart.defaults.plugins.tooltip.borderColor = '#e2e8f0';
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(8, 15, 30, 0.9)';
+Chart.defaults.plugins.tooltip.titleColor = '#f8fafc';
+Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(255, 255, 255, 0.1)';
 Chart.defaults.plugins.tooltip.borderWidth = 1;
 
 const chartInstances = {};
