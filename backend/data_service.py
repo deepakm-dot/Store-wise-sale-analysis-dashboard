@@ -13,125 +13,68 @@ class DataService:
     def load_data(self, file_path=None):
         if file_path:
             self.file_path = file_path
-        if os.path.exists(self.file_path):
-            self.data = []
+            
+        if not os.path.exists(self.file_path):
+            return False
+            
+        try:
+            import pandas as pd
+            import numpy as np
             
             if self.file_path.endswith('.xlsx'):
-                import openpyxl
-                wb = openpyxl.load_workbook(self.file_path, data_only=True, read_only=True)
-                ws = wb.active
-                rows_iter = ws.iter_rows(values_only=True)
-                rows_iter = ws.iter_rows(values_only=True)
-                header_row = None
-                for row in rows_iter:
-                    row_strs = [str(x).strip().lower() for x in row if x]
-                    if 'date' in row_strs or 'qty' in row_strs or 'sold price' in row_strs:
-                        self.headers = [str(x).strip() if x else '' for x in row]
-                        header_row = self.headers
-                        break
-                        
-                if header_row:
-                    for row in rows_iter:
-                        if not any(row): continue
-                        row_dict = dict(zip(header_row, row))
-                        self._parse_row(row_dict)
-                wb.close()
+                df = pd.read_excel(self.file_path, engine='openpyxl')
             else:
-                try:
-                    with open(self.file_path, mode='r', encoding='utf-8-sig', errors='replace') as f:
-                        # Auto-detect the delimiter
-                        sample = f.read(4096)
-                        f.seek(0)
-                        try:
-                            dialect = csv.Sniffer().sniff(sample)
-                        except:
-                            dialect = csv.excel # fallback
-                            
-                        reader = csv.reader(f, dialect=dialect)
-                        header_row = None
-                        for row in reader:
-                            row_strs = [str(x).strip().lower() for x in row if x]
-                            if 'date' in row_strs or 'qty' in row_strs or 'sold price' in row_strs:
-                                self.headers = [str(x).strip() if x else '' for x in row]
-                                header_row = self.headers
-                                break
-                                
-                        if header_row:
-                            for row in reader:
-                                if not any(row): continue
-                                row_dict = dict(zip(header_row, row))
-                                self._parse_row(row_dict)
-                except Exception as e:
-                    print(f"Error reading CSV: {e}")
-                    return False
-            return True
-        return False
-
-    def _parse_row(self, row):
-        # Clean headers (strip spaces)
-        clean_row = {str(k).strip(): v for k, v in row.items() if k is not None}
-        
-        # Handle datetime from Excel or CSV
-        raw_date = clean_row.get('Date')
-        if isinstance(raw_date, datetime):
-            date_val = raw_date
-        elif isinstance(raw_date, (int, float)):
-            # Excel date serial number
-            from datetime import timedelta
-            date_val = datetime(1899, 12, 30) + timedelta(days=raw_date)
-        elif isinstance(raw_date, str):
-            s = str(raw_date).strip()[:10].replace('/', '-')
-            formats = ["%Y-%m-%d", "%d-%m-%Y", "%m-%d-%Y", "%Y-%d-%m", "%d-%m-%y", "%m-%d-%y"]
-            parsed = False
-            for fmt in formats:
-                try:
-                    date_val = datetime.strptime(s, fmt)
-                    parsed = True
-                    break
-                except:
-                    pass
-            if not parsed:
-                date_val = datetime.now()
-        else:
-            date_val = datetime.now()
-            
-        clean_row['Date'] = date_val
-        
-        # Ensure numeric fields are floats/ints
-        def safe_float(v):
-            try: return float(v)
-            except: return 0.0
-            
-        def safe_int(v):
-            try: return int(v)
-            except: return 0
-
-        clean_row['Sold Price'] = safe_float(clean_row.get('Sold Price'))
-        clean_row['QTY'] = safe_int(clean_row.get('QTY'))
-        clean_row['Finance'] = safe_float(clean_row.get('Finance'))
-        clean_row['Direct Discount'] = safe_float(clean_row.get('Direct Discount'))
-        clean_row['Indirect Discount'] = safe_float(clean_row.get('Indirect Discount'))
-        clean_row['BuyBack Amount'] = safe_float(clean_row.get('BuyBack Amount'))
-        
-        # Default string values to '' instead of None to prevent JS rendering 'null' and strip them
-        for k in ['RBM', 'BDM', 'Branch', 'State', 'Category', 'Item Category', 'Brand', 'Staff', 'Financier', 'MOP', 'Invoice Number', 'Customer Mobile', 'Pincode']:
-            if k not in clean_row or clean_row[k] is None:
-                clean_row[k] = ''
-            else:
-                val = str(clean_row[k]).strip()
-                if k == 'Item Category':
-                    val_upper = val.upper()
-                    if val_upper.startswith('REFRIGERATOR'):
-                        val = 'REFRIGERATOR'
-                    elif val_upper.startswith('WASHING MACHINE'):
-                        val = 'WASHING MACHINE'
-                    elif val_upper.startswith('TV 18'):
-                        val = 'TV'
-                    elif val_upper.startswith('AC INDOOR'):
-                        val = 'AIR CONDITIONER'
-                clean_row[k] = val
+                df = pd.read_csv(self.file_path, encoding='utf-8-sig', on_bad_lines='skip')
                 
-        self.data.append(clean_row)
+            # Clean headers
+            df.columns = df.columns.str.strip()
+            self.headers = list(df.columns)
+            
+            # 1. Parse Dates safely
+            if 'Date' in df.columns:
+                df['Date'] = pd.to_datetime(df['Date'], errors='coerce', dayfirst=True)
+                df.loc[df['Date'].isna(), 'Date'] = pd.Timestamp.now()
+            else:
+                df['Date'] = pd.Timestamp.now()
+                
+            # 2. Parse numerics
+            num_cols = ['Sold Price', 'Finance', 'Direct Discount', 'Indirect Discount', 'BuyBack Amount']
+            for col in num_cols:
+                if col in df.columns:
+                    df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0.0)
+                    
+            if 'QTY' in df.columns:
+                df['QTY'] = pd.to_numeric(df['QTY'], errors='coerce').fillna(0).astype(int)
+                
+            # 3. Clean strings
+            str_cols = ['RBM', 'BDM', 'Branch', 'State', 'Category', 'Item Category', 'Brand', 'Staff', 'Financier', 'MOP', 'Invoice Number', 'Customer Mobile', 'Pincode']
+            for col in str_cols:
+                if col in df.columns:
+                    df[col] = df[col].astype(str).str.strip().replace({'nan': '', 'None': ''})
+                    df[col] = df[col].replace([np.nan], '')
+                else:
+                    df[col] = ''
+                    
+            # 4. Standardize 'Item Category'
+            if 'Item Category' in df.columns:
+                df['Item Category'] = df['Item Category'].str.upper()
+                df.loc[df['Item Category'].str.startswith('REFRIGERATOR', na=False), 'Item Category'] = 'REFRIGERATOR'
+                df.loc[df['Item Category'].str.startswith('WASHING MACHINE', na=False), 'Item Category'] = 'WASHING MACHINE'
+                df.loc[df['Item Category'].str.startswith('TV 18', na=False), 'Item Category'] = 'TV'
+                df.loc[df['Item Category'].str.startswith('AC INDOOR', na=False), 'Item Category'] = 'AIR CONDITIONER'
+                
+            # Convert to list of dicts for backward compatibility with the rest of the application
+            records = df.to_dict('records')
+            for row in records:
+                if isinstance(row.get('Date'), pd.Timestamp):
+                    row['Date'] = row['Date'].to_pydatetime()
+                    
+            self.data = records
+            return True
+            
+        except Exception as e:
+            print(f"Error reading file with Pandas: {e}")
+            return False
 
     def get_filters(self):
         if not self.data: 
