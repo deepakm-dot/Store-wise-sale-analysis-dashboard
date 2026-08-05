@@ -9,6 +9,10 @@ lucide.createIcons();
 // Global Chart configurations
 Chart.defaults.color = '#94a3b8';
 Chart.defaults.font.family = 'Inter';
+if (Chart.defaults.scale) {
+    Chart.defaults.scale.grid.color = 'rgba(255, 255, 255, 0.05)';
+    Chart.defaults.scale.grid.borderColor = 'rgba(255, 255, 255, 0.1)';
+}
 Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(8, 15, 30, 0.9)';
 Chart.defaults.plugins.tooltip.titleColor = '#f8fafc';
 Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
