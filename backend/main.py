@@ -34,7 +34,8 @@ def upload_csv():
         return {"message": "Data uploaded and processed successfully"}
     
     response.status = 400
-    return {"message": "Failed to process data"}
+    error_msg = getattr(data_service, 'last_error', "Unknown error")
+    return {"message": f"Failed to process data: {error_msg}"}
 
 def extract_filters():
     return dict(request.query)

@@ -24,7 +24,7 @@ class DataService:
             if self.file_path.endswith('.xlsx'):
                 df = pd.read_excel(self.file_path, engine='openpyxl')
             else:
-                df = pd.read_csv(self.file_path, encoding='utf-8-sig', on_bad_lines='skip')
+                df = pd.read_csv(self.file_path, encoding='utf-8-sig', on_bad_lines='skip', encoding_errors='replace')
                 
             # Clean headers
             df.columns = df.columns.str.strip()
@@ -73,7 +73,9 @@ class DataService:
             return True
             
         except Exception as e:
-            print(f"Error reading file with Pandas: {e}")
+            import traceback
+            self.last_error = f"{type(e).__name__}: {str(e)}\n{traceback.format_exc()}"
+            print(f"Error reading file with Pandas: {self.last_error}")
             return False
 
     def get_filters(self):
