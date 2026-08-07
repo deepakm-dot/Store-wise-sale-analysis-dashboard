@@ -115,8 +115,11 @@ if (uploadBtn && csvUploadInput) {
             
             if (response.ok) {
                 alert('Data uploaded successfully!');
-                await loadFilters();
-                loadData();
+                const hasData = await checkDataStatus();
+                if (hasData) {
+                    await loadFilters();
+                    loadData();
+                }
             } else {
                 alert('Upload failed: ' + result.message);
             }
@@ -638,8 +641,23 @@ async function loadData() {
     if (activeSection === 'sec-management') await loadManagementSummary(params);
 }
 
+async function checkDataStatus() {
+    const filters = await fetchAPI('/filters');
+    const overlay = document.getElementById('welcome-overlay');
+    if (!filters || filters.min_date === '') {
+        overlay.classList.add('active');
+        return false;
+    } else {
+        overlay.classList.remove('active');
+        return true;
+    }
+}
+
 // Init
 window.addEventListener('DOMContentLoaded', async () => {
-    await loadFilters();
-    loadData();
+    const hasData = await checkDataStatus();
+    if (hasData) {
+        await loadFilters();
+        loadData();
+    }
 });

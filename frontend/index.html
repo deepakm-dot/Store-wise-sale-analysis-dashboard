@@ -65,6 +65,18 @@
 
         <!-- Main Content -->
         <main class="main-content">
+            <!-- Welcome Overlay -->
+            <div id="welcome-overlay" class="welcome-overlay">
+                <div class="welcome-content">
+                    <i data-lucide="bar-chart-2" class="welcome-icon"></i>
+                    <h2>Welcome to Retail Analytics</h2>
+                    <p style="color: var(--text-secondary); margin: 16px 0;">Please upload your store sales data (CSV or Excel) to generate the dashboard.</p>
+                    <button class="primary-btn" style="margin-top: 16px; width: 100%; justify-content: center;" onclick="document.getElementById('csv-upload').click()">
+                        <i data-lucide="upload"></i> Upload Data Now
+                    </button>
+                </div>
+            </div>
+
             <!-- Topbar with Filters -->
             <header class="topbar">
                 <div class="filters-scroll">
