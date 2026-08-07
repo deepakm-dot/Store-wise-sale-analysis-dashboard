@@ -113,8 +113,35 @@ if (uploadBtn && csvUploadInput) {
         
         lucide.createIcons();
         
+        let fileToUpload = file;
+        
+        if (file.name.toLowerCase().endsWith('.csv')) {
+            try {
+                uploadBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Compressing...';
+                if(overlayBtn) {
+                    overlayBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Compressing...';
+                }
+                lucide.createIcons();
+                
+                // Allow UI to update before blocking main thread with compression
+                await new Promise(resolve => setTimeout(resolve, 50));
+                
+                const arrayBuffer = await file.arrayBuffer();
+                const compressed = pako.gzip(new Uint8Array(arrayBuffer));
+                fileToUpload = new File([compressed], file.name + '.gz', { type: 'application/gzip' });
+            } catch (err) {
+                console.error("Frontend compression failed, uploading original", err);
+            }
+        }
+        
+        uploadBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Uploading...';
+        if(overlayBtn) {
+            overlayBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Uploading...';
+        }
+        lucide.createIcons();
+        
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', fileToUpload);
         
         try {
             const response = await fetch(`${API_BASE}/upload`, {
