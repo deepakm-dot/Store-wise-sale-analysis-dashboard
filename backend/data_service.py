@@ -2,13 +2,27 @@ import csv
 import os
 from datetime import datetime
 from collections import defaultdict
+import io
+import pickle
 
 class DataService:
     def __init__(self, file_path='sales_data.csv'):
         self.file_path = file_path
         self.data = []
         self.headers = []
-        self.load_data()
+        self.last_error = ""
+        self.ensure_data_loaded()
+
+    def ensure_data_loaded(self):
+        if not self.data:
+            if os.path.exists('shared_data.pkl'):
+                try:
+                    with open('shared_data.pkl', 'rb') as f:
+                        self.data = pickle.load(f)
+                except Exception as e:
+                    print(f"Failed to load shared_data.pkl: {e}")
+            if not self.data and self.file_path and os.path.exists(self.file_path):
+                self.load_data()
 
     def load_data(self, file_path=None):
         if file_path:
@@ -20,8 +34,17 @@ class DataService:
         try:
             import pandas as pd
             import numpy as np
+            import zipfile
             
-            if self.file_path.endswith('.xlsx'):
+            if self.file_path.endswith('.zip'):
+                with zipfile.ZipFile(self.file_path, 'r') as z:
+                    file_name = z.namelist()[0]
+                    with z.open(file_name) as f:
+                        if file_name.endswith('.xlsx'):
+                            df = pd.read_excel(f, engine='openpyxl')
+                        else:
+                            df = pd.read_csv(f, encoding='utf-8-sig', on_bad_lines='skip', encoding_errors='replace')
+            elif self.file_path.endswith('.xlsx'):
                 df = pd.read_excel(self.file_path, engine='openpyxl')
             else:
                 df = pd.read_csv(self.file_path, encoding='utf-8-sig', on_bad_lines='skip', encoding_errors='replace')
@@ -70,6 +93,12 @@ class DataService:
                     row['Date'] = row['Date'].to_pydatetime()
                     
             self.data = records
+            try:
+                with open('shared_data.pkl', 'wb') as f:
+                    pickle.dump(records, f)
+            except Exception as e:
+                print(f"Failed to save shared_data.pkl: {e}")
+                
             return True
             
         except Exception as e:
@@ -79,6 +108,7 @@ class DataService:
             return False
 
     def get_filters(self):
+        self.ensure_data_loaded()
         if not self.data: 
             return {
                 'rbm': [], 'bdm': [], 'branch': [], 'state': [], 'category': [], 
@@ -110,6 +140,9 @@ class DataService:
         return result
 
     def apply_filters(self, filters):
+        self.ensure_data_loaded()
+        if not self.data: return []
+        
         filtered_data = []
         
         # Parse filter inputs
