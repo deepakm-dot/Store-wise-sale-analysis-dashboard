@@ -46,6 +46,7 @@ async function fetchAPI(endpoint, params = {}) {
     Object.keys(params).forEach(key => {
         if(params[key]) url.searchParams.append(key, params[key]);
     });
+    url.searchParams.append('_t', new Date().getTime()); // cache busting
     try {
         const response = await fetch(url);
         return await response.json();
@@ -101,6 +102,15 @@ if (uploadBtn && csvUploadInput) {
         
         const originalText = uploadBtn.innerHTML;
         uploadBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Uploading...';
+        
+        const overlayBtn = document.getElementById('overlay-upload-btn');
+        let originalOverlayText = '';
+        if(overlayBtn) {
+            originalOverlayText = overlayBtn.innerHTML;
+            overlayBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Uploading...';
+            overlayBtn.disabled = true;
+        }
+        
         lucide.createIcons();
         
         const formData = new FormData();
@@ -125,9 +135,13 @@ if (uploadBtn && csvUploadInput) {
             }
         } catch (error) {
             console.error('Upload Error:', error);
-            alert('An error occurred during upload.');
+            alert('An error occurred during upload. Check console or wait a few minutes and try again.');
         } finally {
             uploadBtn.innerHTML = originalText;
+            if(overlayBtn) {
+                overlayBtn.innerHTML = originalOverlayText;
+                overlayBtn.disabled = false;
+            }
             lucide.createIcons();
             csvUploadInput.value = ''; // reset
         }
